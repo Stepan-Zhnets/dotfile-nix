@@ -1,2 +1,14 @@
-# ~/nix/.gitignore
-.vscode
+result
+result-*
+.direnv
+.envrc
+*.qcow2
+*.img
+*.iso
+.DS_Store
+
+.installer.lock
+.settings.*
+.hardware.*
+# Machine-local configuration contains device identifiers (never credentials).
+# Commit only if you intend to publish those identifiers.

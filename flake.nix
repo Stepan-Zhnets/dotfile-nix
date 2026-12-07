@@ -1,149 +1,50 @@
 {
-	description = "My system configuration";
+  description = "Machenike S16 — NixOS 26.11 / Main + Base";
 
-inputs = {
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
-# nixpkgs
-	nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-	nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-25.05";
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
 
-# home-manager
-	home-manager = {
-		url = "github:nix-community/home-manager";
-		inputs.nixpkgs.follows = "nixpkgs";
-	};
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-# nixvim
-	nixvim = {
-		url = "github:nix-community/nixvim";
-		inputs.nixpkgs.follows = "nixpkgs";
-	};
+    nixvim = {
+      url = "github:nix-community/nixvim/nixos-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-# NVF
-	nvf.url = "github:notashelf/nvf";
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-# hyprland
-	hyprland.url = "github:hyprwm/Hyprland";
+    # Match the Stylix release branch to NixOS/Home Manager 26.11.
+    # Keep nixpkgs aligned and update all inputs together via `nix flake update`.
+    stylix = {
+      url = "github:nix-community/stylix/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-# Niri - noctalia-shell
-  noctalia-shell.url = "github:noctalia-dev/noctalia-shell";
+    # Unofficial NixOS packaging for Happ. TUN mode enables a privileged daemon;
+    # the module is imported only when selected in settings.nix.
+    happ-nixos-src = {
+      url = "github:MrShitFox/happ-nixos";
+      flake = false;
+    };
+  };
 
-# HAPP
-	# happ-nix.url = "github:d4hl/happ-nix";
-	happ-nixos = {
-		url = "git+https://codeberg.org/VOXEL0798/happ.flake.git";
-		inputs.nixpkgs.follows = "nixpkgs";
-	};
-
-# #ZAPRET
-# 	zapret-rust.url = "github:Sergeydigl3/zapret-discord-youtube-rust";
-
-	winapps = {
-		url = "github:winapps-org/winapps";
-		inputs.nixpkgs.follows = "nixpkgs";
-	};
-
-# # fabric
-# 	fabric.url = "github:Fabric-Development/fabric";
-# 	fabric-libgray.url = "github:Fabric-Development/gray";
-# 	fabric-libglace.url = "github:muhchaudhary/glace/hyprland";
-
-# Godot_Engine
-	# godot.url = "github:godotengine/godot/4.5";
-
-# PrismLauncher
-	# prism-launcher.url = "github:PrismLauncher/PrismLauncher#prismlauncher";
-
-# ayugram-desktop
-	# ayugram-desktop.url = "github:ayugram-port/ayugram-desktop/release?submodules=1";
-
-# swww
-	# swww.url = "github:LGFae/swww";
-};
-
-outputs = {
-	self,
-	nixpkgs, nixpkgs-stable, home-manager,
-	# happ-nix,
-	# zapret-rust,
-	happ-nixos,
-	winapps,
-	nixvim,
-	# nvf,
-	hyprland,
-	noctalia-shell,
-	# fabric,
-	# prism-launcher,
-	# ayugram-desktop,
-	# swww,
-	...
-}@inputs:
-
-let
-	system = "x86_64-linux";
-in {
-
-# {_CONFIGURATION-NIXVIM_}
-
-# # {_CONFIGURATION-NVF_}
-# packages.${system}.default = (
-# 	nvf.lib.neovimConfiguration {
-# 		pkgs = nixpkgs.legacyPackages.${system};
-# 		modules = [ ./nvf/nvf-configuration.nix ];
-# 	}
-# ).neovim;
-
-# {_CONFIGURATION-NIXOS_}
-nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
-	specialArgs = {
-		pkgs-stable = import nixpkgs-stable {
-			inherit system;
-			config.allowUnfree = true;
-		};
-		inherit inputs system;
-	};
-	modules = [
-		./nixos/configuration.nix
-		inputs.nixvim.nixosModules.nixvim
-		# nvf.nixosModules.default
-		(
-			{
-				pkgs,
-				system ? pkgs.system,
-				...
-			}:
-			{
-				environment.systemPackages = [
-					# zapret-rust.packages.x86_64-linux.default
-				  noctalia-shell.packages."${system}".default
-					winapps.packages."${system}".winapps
-					winapps.packages."${system}".winapps-launcher # optional
-				];
-			}
-		)
-		# happ-nix.nixosModules.default
-        # { programs.happ.enable = true; }
-
-		happ-nixos.nixosModules.default
-		# {
-		# 	services.happ = {
-		# 		enable = true;
-		# 		forceXwayland = true;
-		# 		forceSoftwareRendering = true;
-		# 	};
-		# }
-	];
-};
-
-homeConfigurations = {
-	zhnets = home-manager.lib.homeManagerConfiguration {
-		pkgs = nixpkgs.legacyPackages.${system};
-		extraSpecialArgs = { inherit inputs; };
-		modules = [
-			./home-manager/gruvbox.nix
-			# ./home-manager/catppuccin.nix
-		];
-	};
-};
-};
+  outputs = inputs@{ flake-parts, ... }:
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      systems = [ "x86_64-linux" ];
+      imports = [
+        ./flake-modules/nixos-configurations.nix
+        ./flake-modules/devshell.nix
+      ];
+    };
 }
